@@ -2,10 +2,8 @@ name: grendels
 on: [push, pull_request]
 jobs:
   test:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    # Alleen Linux, op de eigen runner van de Linux-pc: GitHub-minuten op sinds 24-11, geen eigen macOS- of Windows-runner.
+    runs-on: [self-hosted, linux-pc]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
