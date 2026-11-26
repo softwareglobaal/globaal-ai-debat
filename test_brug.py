@@ -20,6 +20,20 @@ import brug
 
 
 HIER = Path(__file__).parent
+
+
+def ps_bruikbaar():
+    """Sandboxgrens (keuring S4): /bin/ps is setuid en start daar niet; de installer en de ps-terugval hebben ps nodig."""
+    try:
+        r = subprocess.run(["/bin/ps", "-o", "stat=", "-p", str(os.getpid())], capture_output=True, text=True,
+                           timeout=2, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0 and bool(r.stdout.strip())
+
+
+PS_BRUIKBAAR = ps_bruikbaar()
+PS_REDEN = "/bin/ps start niet in deze sandbox (setuid)"
 STUB = """#!{python}
 import contextlib
 import json
@@ -243,8 +257,17 @@ class BrugTests(unittest.TestCase):
         return None
 
     def proces_actief(self, pid):
-        toestand = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)],
-                                  capture_output=True, text=True, timeout=2).stdout.strip()
+        try:
+            toestand = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)],
+                                      capture_output=True, text=True, timeout=2).stdout.strip()
+        except OSError:   # ps start niet in de keuring-sandbox: dan alleen of het nummer nog bestaat
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return False
+            except PermissionError:
+                pass
+            return True
         return bool(toestand) and not toestand.startswith("Z")
 
     def ruim_kind_op(self):
@@ -995,6 +1018,7 @@ class BrugTests(unittest.TestCase):
                     self.stop(proces)
 
     @unittest.skipUnless(os.name == "posix", "overname vereist POSIX-signalen")
+    @unittest.skipUnless(PS_BRUIKBAAR, PS_REDEN)
     def test_installer_laat_terminal_staan_of_draagt_over(self):
         script, env = self.installatie_kopie()
         eerste = self.luisteraar(env=env)
@@ -1128,6 +1152,7 @@ class BrugTests(unittest.TestCase):
                     self.stop(proces)
 
     @unittest.skipUnless(os.name == "posix", "overname vereist POSIX-signalen")
+    @unittest.skipUnless(PS_BRUIKBAAR, PS_REDEN)
     def test_installer_stopt_niet_als_stop_niet_aankomt(self):
         script, env = self.installatie_kopie()
         eerste = self.luisteraar(env=env)
@@ -1174,6 +1199,8 @@ class BrugTests(unittest.TestCase):
             with self.subTest(zonder_waitid=zonder_waitid):
                 if not zonder_waitid and not hasattr(os, "waitid"):
                     self.skipTest("os.waitid ontbreekt in deze Python")
+                if zonder_waitid and not PS_BRUIKBAAR:
+                    self.skipTest(PS_REDEN)
                 with (mock.patch.object(brug.os, "waitid", None, create=True)
                       if zonder_waitid else contextlib.nullcontext()):
                     self._stop_procesgroep_proef(zonder_waitid)
@@ -1221,6 +1248,7 @@ class BrugTests(unittest.TestCase):
         return bool(stand) and not stand.startswith("Z")
 
     @unittest.skipUnless(os.name == "posix", "oude luisteraar gebruikt POSIX-luisterslot")
+    @unittest.skipUnless(PS_BRUIKBAAR, PS_REDEN)
     def test_installer_wacht_op_bezige_oude_luisteraar_zonder_bron(self):
         script, env = self.installatie_kopie()
         brug.maak_mappen(self.basis)
