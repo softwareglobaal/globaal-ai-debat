@@ -244,3 +244,9 @@ Dit zijn dingen die al een keer tijd hebben gekost. Kijk hier eerst.
 | `start.command` | macOS: dubbelklik in Finder |
 | `modellen.standaard.json` | veilige lijst tot `controleer_modellen.py` heeft gedraaid |
 | `onderwerpen/voorbeeld-*.json` | voorbeeldonderwerpen; eigen onderwerpen blijven buiten git |
+
+## Taaknummer en samenvoegpoort (T-16933, uit T-16549)
+Geldt voor elke Claude-sessie, ook een Claude Code cloudsessie (tak `claude/<naam>`), in elke repo van `softwareglobaal`.
+- **Elke tak en elke PR draagt een taaknummer**: tak `werk/T-xxxx` of titel `T-xxxx: ...`. Elke commit begint ook met T-xxxx. Heb je geen taak, maak er eerst een (`werkstand.py nieuw`) en claim ze.
+- **Voeg nooit zelf samen buiten de samenvoegpoort om**: niet zonder taaknummer, en met taaknummer pas na `werkstand.py samenvoegpoort` met akkoord (kruiscontrole door een andere hoek, hoogstens 2 rondes). Kun of mag je de poort niet draaien, laat de PR open en zet dat in de werkstand. Nooit samenvoegen "omdat de tests groen zijn".
+- De Samenvoegwacht meldt achteraf elke samenvoeging zonder taaknummer of zonder poort als taak (PR 612 van sadat, 22-12-2026). Grendel: `test_samenvoegregel.py`.
