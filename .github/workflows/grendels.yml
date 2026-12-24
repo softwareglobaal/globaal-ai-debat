@@ -1,9 +1,15 @@
 name: grendels
 on: [push, pull_request]
+# Publieke repo: nooit een eigen runner (T-18932). Alleen GitHub-runners.
+concurrency:
+  group: grendels-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
 jobs:
   test:
-    # Alleen Linux, op de eigen runner van de Linux-pc: GitHub-minuten op sinds 24-11, geen eigen macOS- of Windows-runner.
-    runs-on: [self-hosted, linux-pc]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
